@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@apollo/client/react';
 import type { Column, Issue } from './graphql/board.ts';
 import { MOVE_ISSUE, type MoveIssueData } from './graphql/mutations.ts';
+import { applyIssueMove } from './applyIssueMove.ts';
 import { NewIssueForm } from './NewIssueForm.tsx';
 
 // Native drag and drop. No library — the platform has had this since 2010 and
@@ -47,30 +48,17 @@ export function BoardColumn({ column }: { column: Column }) {
       },
 
       // update() runs TWICE: once against the optimistic write, once against
-      // the real server response. It must therefore be idempotent — hence the
-      // `.some()` guard below.
+      // the real server response. It must therefore be idempotent — the
+      // `.some()` guard that makes it so lives inside applyIssueMove.
+      //
+      // The mutation response cannot move the card on its own: see the header
+      // of applyIssueMove.ts for why, and for what this duplicates.
       update(cache) {
-        // Membership of Column.issues is not derivable from the mutation
-        // response, so we edit it by hand. This is the cost of not refetching:
-        // a second implementation of "what moving an issue means", living in
-        // the client, free to drift from the server's version.
-        cache.modify({
-          id: cache.identify({ __typename: 'Column', id: fromColumnId }),
-          fields: {
-            issues: (existing: readonly { __ref: string }[] = [], { readField }) =>
-              existing.filter((ref) => readField('id', ref) !== issueId),
-          },
-        });
-
-        cache.modify({
-          id: cache.identify({ __typename: 'Column', id: column.id }),
-          fields: {
-            issues: (existing: readonly { __ref: string }[] = [], { toReference }) => {
-              const ref = toReference({ __typename: 'Issue', id: issueId });
-              if (!ref) return existing;
-              return existing.some((e) => e.__ref === ref.__ref) ? existing : [...existing, ref];
-            },
-          },
+        applyIssueMove(cache, {
+          issueId,
+          toColumnId: column.id,
+          // The mutation made the move, so the source is known exactly.
+          fromColumnIds: [fromColumnId],
         });
       },
     }).catch(() => {
