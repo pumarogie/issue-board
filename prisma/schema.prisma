@@ -1,0 +1,65 @@
+// The relational model. Note how little it resembles the GraphQL schema:
+// here relations are foreign keys pointing child -> parent, and every read
+// costs an explicit query. In GraphQL the same relations look like free
+// nested fields. That gap is where N+1 lives (phase 3).
+
+generator client {
+  // Prisma 7: `prisma-client-js` is deprecated, `prisma-client` is the default,
+  // and `output` is required — nothing lands in node_modules/.prisma any more.
+  provider = "prisma-client"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  // Prisma 7 forbids `url` here. Migrate reads it from prisma.config.ts;
+  // the runtime client gets it from the PrismaPg adapter in server/db.ts.
+  provider = "postgresql"
+}
+
+model User {
+  id       String    @id @default(cuid())
+  name     String
+  color    String // avatar background, purely cosmetic
+  issues   Issue[]
+  comments Comment[]
+
+  @@map("users")
+}
+
+model Column {
+  id       String  @id @default(cuid())
+  name     String
+  position Int     @unique
+  issues   Issue[]
+
+  @@map("columns")
+}
+
+model Issue {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  position    Int
+  createdAt   DateTime  @default(now()) @map("created_at")
+  columnId    String    @map("column_id")
+  column      Column    @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  authorId    String    @map("author_id")
+  author      User      @relation(fields: [authorId], references: [id])
+  comments    Comment[]
+
+  @@index([columnId, position])
+  @@map("issues")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+  issueId   String   @map("issue_id")
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  authorId  String   @map("author_id")
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@index([issueId])
+  @@map("comments")
+}

@@ -1,0 +1,39 @@
+{
+  "name": "issue-board",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:reset": "prisma migrate reset --force",
+    "db:studio": "prisma studio",
+    "migrate": "prisma migrate dev",
+    "generate": "prisma generate",
+    "seed": "node --env-file=.env prisma/seed.ts",
+    "dev:server": "node --env-file=.env --watch server/index.ts",
+    "debug:server": "node --env-file=.env --inspect server/index.ts",
+    "dev:web": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@apollo/client": "^4.2.12",
+    "@apollo/server": "^5.5.1",
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
+    "graphql": "^16.14.2",
+    "pg": "^8.23.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.1.0",
+    "prisma": "7.10.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.2.2"
+  }
+}

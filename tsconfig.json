@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "nodenext",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+
+    // Node 25 strips types, it does not transform them. This flag makes `tsc --noEmit`
+    // reject the syntax Node cannot erase (enum, namespace, parameter properties)
+    // instead of letting it explode at runtime.
+    "erasableSyntaxOnly": true
+  },
+  "include": ["server/**/*", "web/**/*", "prisma/**/*", "*.ts"],
+  "exclude": ["node_modules", "prisma/generated"]
+}
