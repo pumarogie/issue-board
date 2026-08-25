@@ -1,7 +1,8 @@
 import type { GraphQLContext } from '../context.ts';
+import { createdAt } from './createdAt.ts';
 
 export const Comment = {
-  createdAt: (parent: { createdAt: Date }) => parent.createdAt.toISOString(),
+  createdAt,
 
   // 36 calls, 1 query — and the loader's per-request cache means the four
   // distinct users are fetched once between them, not once per comment.

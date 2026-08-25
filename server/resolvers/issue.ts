@@ -1,5 +1,6 @@
 import { GraphQLError } from 'graphql';
 import type { GraphQLContext } from '../context.ts';
+import { createdAt } from './createdAt.ts';
 
 // The failure is deterministic — always this one issue — so the exercise gives
 // the same response every run and you can diff it.
@@ -15,7 +16,7 @@ function scoreOrThrow(issue: { id: string; title: string }) {
 }
 
 export const Issue = {
-  createdAt: (parent: { createdAt: Date }) => parent.createdAt.toISOString(),
+  createdAt,
 
   // Two resolvers, identical bodies. The blast radius difference lives entirely
   // in the schema's `!`, not here — nullability is a contract decision and the
