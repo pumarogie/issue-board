@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import express from 'express';
+import cors from 'cors';
+import { WebSocketServer } from 'ws';
+import { useServer } from 'graphql-ws/use/ws';
+import { makeExecutableSchema } from '@graphql-tools/schema';
 import { ApolloServer } from '@apollo/server';
-import { startStandaloneServer } from '@apollo/server/standalone';
+import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHttpServer';
+import { expressMiddleware } from '@as-integrations/express5';
 import { prisma } from './db.ts';
 import { resolvers } from './resolvers/index.ts';
 import { lifecycleLoggingPlugin } from './plugins/logging.ts';
@@ -20,30 +27,60 @@ export type GraphQLContext = {
   loaders: Loaders;
 };
 
-const server = new ApolloServer({
-  typeDefs,
-  resolvers,
-  plugins: [lifecycleLoggingPlugin],
+// Both transports build context the same way. Note what "per request" means on
+// a WebSocket: once per SUBSCRIPTION, not once per pushed message. A loader
+// created here lives as long as the subscription does, so a long-lived
+// subscription would serve increasingly stale cached rows — which is why the
+// issueMoved resolver re-reads from prisma directly instead of via a loader.
+function makeContext(): GraphQLContext {
+  return { prisma, currentUserId: 'user_ada', loaders: createLoaders(prisma) };
+}
+
+// startStandaloneServer took typeDefs + resolvers and built this internally.
+// graphql-ws needs the schema object itself, so we build it up front and hand
+// the same instance to both transports — one schema, two ways in.
+const schema = makeExecutableSchema({ typeDefs, resolvers });
+
+const app = express();
+const httpServer = createServer(app);
+
+// ── WebSocket transport: subscriptions ──────────────────────────────────────
+const wsServer = new WebSocketServer({ server: httpServer, path: '/subscriptions' });
+const wsCleanup = useServer({ schema, context: makeContext }, wsServer);
+
+// ── HTTP transport: queries and mutations ───────────────────────────────────
+const server = new ApolloServer<GraphQLContext>({
+  schema,
+  plugins: [
+    lifecycleLoggingPlugin,
+    // Without this, a Ctrl-C leaves in-flight HTTP requests and open sockets
+    // hanging. The nested plugin disposes the WebSocket server on shutdown.
+    ApolloServerPluginDrainHttpServer({ httpServer }),
+    {
+      async serverWillStart() {
+        return {
+          async drainServer() {
+            await wsCleanup.dispose();
+          },
+        };
+      },
+    },
+  ],
   // Off by default in production; on here so a thrown resolver error shows you
   // the server stack in the response `extensions`. Phase 2 leans on this.
   includeStacktraceInErrorResponses: true,
 });
 
-// startStandaloneServer is the least-ceremony entry point and it is enough for
-// queries and mutations. It cannot do subscriptions — phase 5 replaces this
-// file with an Express + ws setup for exactly that reason.
-const { url } = await startStandaloneServer(server, {
-  listen: { port: 4000 },
-  // The context factory runs ONCE PER REQUEST. That per-request boundary is not
-  // a detail — phase 3 puts DataLoaders here, and putting them at module scope
-  // instead would leak one user's rows into another user's response.
-  context: async (): Promise<GraphQLContext> => ({
-    prisma,
-    currentUserId: 'user_ada',
-    // Fresh loaders per request. Hoisting this line to module scope would make
-    // the board faster and the app wrong.
-    loaders: createLoaders(prisma),
-  }),
-});
+await server.start();
 
-console.log(`GraphQL ready at ${url}`);
+app.use(
+  '/graphql',
+  cors(),
+  express.json(),
+  expressMiddleware(server, { context: async () => makeContext() }),
+);
+
+httpServer.listen(4000, () => {
+  console.log('GraphQL  http://localhost:4000/graphql');
+  console.log('Sockets  ws://localhost:4000/subscriptions');
+});
