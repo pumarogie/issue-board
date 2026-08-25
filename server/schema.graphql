@@ -1,0 +1,40 @@
+"The contract. Read this before any resolver — it is the only thing the client sees."
+
+type Query {
+  "Every column in board order, each with its issues."
+  board: [Column!]!
+
+  "Null when the id does not exist. Deliberately nullable — see phase 2."
+  issue(id: ID!): Issue
+}
+
+type Column {
+  id: ID!
+  name: String!
+  position: Int!
+  issues: [Issue!]!
+}
+
+type Issue {
+  id: ID!
+  title: String!
+  "Nullable in the database and nullable here. The two do not have to agree, but when they disagree you own the mismatch."
+  description: String
+  position: Int!
+  createdAt: String!
+  author: User!
+  comments: [Comment!]!
+}
+
+type Comment {
+  id: ID!
+  body: String!
+  createdAt: String!
+  author: User!
+}
+
+type User {
+  id: ID!
+  name: String!
+  color: String!
+}
