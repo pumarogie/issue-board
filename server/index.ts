@@ -67,6 +67,16 @@ const server = new ApolloServer<GraphQLContext>({
   // Off by default in production; on here so a thrown resolver error shows you
   // the server stack in the response `extensions`. Phase 2 leans on this.
   includeStacktraceInErrorResponses: true,
+
+  // Apollo Server disables this by default, and the default is the right one
+  // for production: a batch is an amplification vector, because one request
+  // costing one rate-limit token can carry a hundred expensive operations.
+  //
+  // Enabled here because ../apollo-client-v3-tour uses BatchHttpLink, and
+  // without it the server answers a batched array with
+  // "Operation batching disabled." at HTTP 400. Which is itself the lesson:
+  // client-side batching is not a client-side decision.
+  allowBatchedHttpRequests: true,
 });
 
 await server.start();
