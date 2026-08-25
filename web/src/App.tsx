@@ -1,5 +1,7 @@
 import { useQuery } from '@apollo/client/react';
 import { BOARD_QUERY, type BoardData, type Issue } from './graphql/board.ts';
+import { NewIssueForm } from './NewIssueForm.tsx';
+import { ErrorLab } from './ErrorLab.tsx';
 
 function IssueCard({ issue }: { issue: Issue }) {
   return (
@@ -39,9 +41,11 @@ export function App() {
             {column.issues.map((issue) => (
               <IssueCard key={issue.id} issue={issue} />
             ))}
+            <NewIssueForm columnId={column.id} />
           </section>
         ))}
       </div>
+      <ErrorLab />
     </main>
   );
 }

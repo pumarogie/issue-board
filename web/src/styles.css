@@ -103,6 +103,92 @@ body {
   white-space: nowrap;
 }
 
+.new-issue {
+  margin-top: 4px;
+}
+
+.new-issue input {
+  width: 100%;
+  background: #11161d;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: var(--text);
+  font: inherit;
+}
+
+.new-issue input:focus {
+  outline: none;
+  border-color: var(--accent);
+  border-style: solid;
+}
+
+.field-error {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: #ff7b72;
+  overflow-wrap: anywhere;
+}
+
+.lab {
+  margin: 8px 28px 48px;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.lab h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.lab > p {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.lab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-buttons button {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lab-buttons button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.lab-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lab-out {
+  margin: 14px 0 0;
+  padding: 12px;
+  max-height: 320px;
+  overflow: auto;
+  background: #0b0f14;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .state {
   padding: 40px 28px;
   color: var(--muted);
