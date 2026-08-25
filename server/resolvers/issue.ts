@@ -37,4 +37,7 @@ export const Issue = {
   // guarantees, and only the second one composes across resolvers.
   author: (parent: { authorId: string }, _args: unknown, { loaders }: GraphQLContext) =>
     loaders.userById.load(parent.authorId),
+
+  column: (parent: { columnId: string }, _args: unknown, { loaders }: GraphQLContext) =>
+    loaders.columnById.load(parent.columnId),
 };

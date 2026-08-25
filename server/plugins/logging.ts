@@ -10,6 +10,12 @@ import { sqlCounter } from '../db.ts';
 // Parse and validate happen once per request against the query document.
 // Execution walks the resolver tree, calling one resolver per field per object,
 // which is why anything expensive inside a resolver multiplies.
+//
+// CAVEAT: Apollo Server plugins only see the HTTP transport. Subscription
+// pushes run through graphql-ws and never reach these hooks, so their SQL lands
+// in the log AFTER the last willSendResponse and keeps incrementing a counter
+// nobody reset. If the number looks impossible, that is why — a second
+// transport means a second observability story, not a free ride on this one.
 export const lifecycleLoggingPlugin: ApolloServerPlugin = {
   async requestDidStart(request) {
     const startedAt = performance.now();

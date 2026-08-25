@@ -1,5 +1,6 @@
 import { GraphQLError } from 'graphql';
 import type { GraphQLContext } from '../index.ts';
+import { publish } from '../pubsub.ts';
 
 export const Mutation = {
   async createIssue(
@@ -46,7 +47,7 @@ export const Mutation = {
     // One transaction: open a gap at the destination, then drop the issue in.
     // Without the transaction a concurrent move could land two issues on the
     // same position.
-    return prisma.$transaction(async (tx) => {
+    const moved = await prisma.$transaction(async (tx) => {
       const issue = await tx.issue.findUnique({ where: { id: args.id } });
       if (!issue) {
         throw new GraphQLError(`No issue with id ${args.id}`, {
@@ -67,6 +68,12 @@ export const Mutation = {
     // ponytail: leaves position gaps in the source column. Harmless because
     // everything reads with ORDER BY position — compact them only if the ints
     // ever need to mean something.
+
+    // AFTER the transaction commits, never inside it. Publishing from inside
+    // would broadcast a state that a rollback could still erase, and every
+    // subscriber would be looking at a row that does not exist.
+    publish('issueMoved', { id: moved.id });
+    return moved;
   },
 
   async addComment(

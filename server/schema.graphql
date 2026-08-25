@@ -18,6 +18,16 @@ type Mutation {
   addComment(issueId: ID!, body: String!): Comment!
 }
 
+type Subscription {
+  """
+  Same schema, different transport. Queries and mutations arrive over HTTP POST
+  and answer once; this arrives over a WebSocket and answers many times, or
+  never. Nothing about the type system marks that difference — which is exactly
+  why subscriptions need their own auth, scaling and reconnection thinking.
+  """
+  issueMoved: Issue!
+}
+
 type Column {
   id: ID!
   name: String!
@@ -34,6 +44,8 @@ type Issue {
   createdAt: String!
   author: User!
   comments: [Comment!]!
+  "Which column the issue currently sits in. Subscribers need this to know where to put the card."
+  column: Column!
 
   """
   These two fields do the identical thing and fail in the identical way. The

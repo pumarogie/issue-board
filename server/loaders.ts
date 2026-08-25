@@ -1,7 +1,12 @@
 import DataLoader from 'dataloader';
 // Prisma 7 suffixes the row types with "Model" — `Issue`, not coincidentally,
 // is also our GraphQL type name, so the suffix is doing real work.
-import type { CommentModel, IssueModel, UserModel } from '../prisma/generated/prisma/models.ts';
+import type {
+  ColumnModel,
+  CommentModel,
+  IssueModel,
+  UserModel,
+} from '../prisma/generated/prisma/models.ts';
 import type { prisma as PrismaClientType } from './db.ts';
 
 /**
@@ -42,6 +47,12 @@ export function createLoaders(prisma: typeof PrismaClientType) {
     // Prisma's own batcher already got this down to 15 by itself; taking
     // control gets it to 1, because DataLoader batches across the whole tick
     // tree rather than per findUnique burst.
+    columnById: new DataLoader<string, ColumnModel | null>(async (columnIds) => {
+      const rows = await prisma.column.findMany({ where: { id: { in: [...columnIds] } } });
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return columnIds.map((id) => byId.get(id) ?? null);
+    }),
+
     userById: new DataLoader<string, UserModel | null>(async (userIds) => {
       const rows = await prisma.user.findMany({ where: { id: { in: [...userIds] } } });
       const byId = new Map(rows.map((row) => [row.id, row]));
