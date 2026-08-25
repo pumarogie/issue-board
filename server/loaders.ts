@@ -1,12 +1,7 @@
 import DataLoader from 'dataloader';
 // Prisma 7 suffixes the row types with "Model" — `Issue`, not coincidentally,
 // is also our GraphQL type name, so the suffix is doing real work.
-import type {
-  ColumnModel,
-  CommentModel,
-  IssueModel,
-  UserModel,
-} from '../prisma/generated/prisma/models.ts';
+import type { CommentModel, IssueModel } from '../prisma/generated/prisma/models.ts';
 import type { prisma as PrismaClientType } from './db.ts';
 
 /**
@@ -43,22 +38,32 @@ export function createLoaders(prisma: typeof PrismaClientType) {
       return groupBy(rows, (row) => row.issueId, issueIds);
     }),
 
+    // Only reached through Issue.column, which the board query never selects
+    // and the issueMoved subscription does.
+    columnById: byId((ids) => prisma.column.findMany({ where: { id: { in: ids } } })),
+
     // 48 calls (12 issue authors + 36 comment authors) -> 1 query.
     // Prisma's own batcher already got this down to 15 by itself; taking
     // control gets it to 1, because DataLoader batches across the whole tick
     // tree rather than per findUnique burst.
-    columnById: new DataLoader<string, ColumnModel | null>(async (columnIds) => {
-      const rows = await prisma.column.findMany({ where: { id: { in: [...columnIds] } } });
-      const byId = new Map(rows.map((row) => [row.id, row]));
-      return columnIds.map((id) => byId.get(id) ?? null);
-    }),
-
-    userById: new DataLoader<string, UserModel | null>(async (userIds) => {
-      const rows = await prisma.user.findMany({ where: { id: { in: [...userIds] } } });
-      const byId = new Map(rows.map((row) => [row.id, row]));
-      return userIds.map((id) => byId.get(id) ?? null);
-    }),
+    userById: byId((ids) => prisma.user.findMany({ where: { id: { in: ids } } })),
   };
+}
+
+/**
+ * columnById and userById are the same loader twice: fetch rows by primary key,
+ * answer in key order, null for the misses. Only the table differs.
+ *
+ * Unlike groupBy below, no regrouping is needed — a primary key matches at most
+ * one row, so the answer is a lookup rather than a bucket.
+ */
+function byId<T extends { id: string }>(find: (ids: string[]) => Promise<T[]>) {
+  return new DataLoader<string, T | null>(async (ids) => {
+    // DataLoader hands over a readonly array; Prisma's `in` wants a mutable one.
+    const rows = await find([...ids]);
+    const rowsById = new Map(rows.map((row) => [row.id, row]));
+    return ids.map((id) => rowsById.get(id) ?? null);
+  });
 }
 
 /** Rows in SQL order -> one bucket per key, in key order. Exported for the test. */
