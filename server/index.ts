@@ -9,6 +9,12 @@ const typeDefs = readFileSync(new URL('./schema.graphql', import.meta.url), 'utf
 
 export type GraphQLContext = {
   prisma: typeof prisma;
+  /**
+   * Stand-in for authentication. Real apps read a token off the request here
+   * and resolve it to a user — the point is that WHO is asking is per-request
+   * state that belongs in context, never in a module-level variable.
+   */
+  currentUserId: string;
 };
 
 const server = new ApolloServer({
@@ -28,7 +34,7 @@ const { url } = await startStandaloneServer(server, {
   // The context factory runs ONCE PER REQUEST. That per-request boundary is not
   // a detail — phase 3 puts DataLoaders here, and putting them at module scope
   // instead would leak one user's rows into another user's response.
-  context: async (): Promise<GraphQLContext> => ({ prisma }),
+  context: async (): Promise<GraphQLContext> => ({ prisma, currentUserId: 'user_ada' }),
 });
 
 console.log(`GraphQL ready at ${url}`);

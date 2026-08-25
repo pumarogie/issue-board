@@ -8,6 +8,16 @@ type Query {
   issue(id: ID!): Issue
 }
 
+type Mutation {
+  "Appends to the end of the target column. Throws BAD_USER_INPUT on a blank title."
+  createIssue(columnId: ID!, title: String!): Issue!
+
+  "Reorders within the target column inside one transaction."
+  moveIssue(id: ID!, toColumnId: ID!, toPosition: Int!): Issue!
+
+  addComment(issueId: ID!, body: String!): Comment!
+}
+
 type Column {
   id: ID!
   name: String!
@@ -24,6 +34,19 @@ type Issue {
   createdAt: String!
   author: User!
   comments: [Comment!]!
+
+  """
+  These two fields do the identical thing and fail in the identical way. The
+  ONLY difference is the `!`. Query each one and compare the responses — that
+  difference is the entire nullability lesson.
+
+  riskScore       -> failure nulls this one field, the rest of the board survives
+  riskScoreStrict -> failure cannot null a non-null field, so the error climbs
+                     Issue -> [Issue!]! -> Column -> [Column!]! -> Query
+                     and the whole response becomes data: null
+  """
+  riskScore: Int
+  riskScoreStrict: Int!
 }
 
 type Comment {

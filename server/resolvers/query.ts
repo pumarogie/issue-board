@@ -1,12 +1,15 @@
 import { prisma } from '../db.ts';
+import { ISSUE_TREE } from './include.ts';
 
 // PHASE 1 SHAPE: the root resolver fetches the entire tree in one nested
-// `include`. One SQL round trip, fast, and quietly wrong in two ways:
+// `include`. Five SQL round trips for the whole board, and deliberately
+// brittle in two ways:
 //
 //   1. It over-fetches. A client asking only for column names still pays for
 //      every issue, comment, and author.
 //   2. The root resolver has to know the shape of the whole graph. Add a field
-//      three levels down and you edit this function.
+//      three levels down and you edit this function — and every other entry
+//      point that returns an Issue (see include.ts).
 //
 // Phase 3 deletes these includes and moves each relation to its own field
 // resolver. That fixes both problems and introduces a much worse one.
@@ -15,22 +18,10 @@ export const Query = {
     prisma.column.findMany({
       orderBy: { position: 'asc' },
       include: {
-        issues: {
-          orderBy: { position: 'asc' },
-          include: {
-            author: true,
-            comments: { orderBy: { createdAt: 'asc' }, include: { author: true } },
-          },
-        },
+        issues: { orderBy: { position: 'asc' }, include: ISSUE_TREE },
       },
     }),
 
   issue: (_parent: unknown, args: { id: string }) =>
-    prisma.issue.findUnique({
-      where: { id: args.id },
-      include: {
-        author: true,
-        comments: { orderBy: { createdAt: 'asc' }, include: { author: true } },
-      },
-    }),
+    prisma.issue.findUnique({ where: { id: args.id }, include: ISSUE_TREE }),
 };
