@@ -45,7 +45,14 @@ const app = express();
 const httpServer = createServer(app);
 
 // ── WebSocket transport: subscriptions ──────────────────────────────────────
-const wsServer = new WebSocketServer({ server: httpServer, path: '/subscriptions' });
+// Same path as the HTTP endpoint, on purpose. A WebSocket handshake is an HTTP
+// GET carrying `Upgrade: websocket`, and node:http routes those through the
+// server's 'upgrade' event — which Express never sees. So the two transports
+// share /graphql without colliding.
+//
+// It is also a hard requirement for tooling: GraphQL Network Inspector only
+// picks up graphql-ws traffic on an endpoint ending in /graphql.
+const wsServer = new WebSocketServer({ server: httpServer, path: '/graphql' });
 const wsCleanup = useServer({ schema, context: makeContext }, wsServer);
 
 // ── HTTP transport: queries and mutations ───────────────────────────────────
@@ -82,5 +89,5 @@ app.use(
 
 httpServer.listen(4000, () => {
   console.log('GraphQL  http://localhost:4000/graphql');
-  console.log('Sockets  ws://localhost:4000/subscriptions');
+  console.log('Sockets  ws://localhost:4000/graphql');
 });

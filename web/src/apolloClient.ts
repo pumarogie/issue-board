@@ -4,7 +4,10 @@ import { getMainDefinition } from '@apollo/client/utilities';
 import { createClient } from 'graphql-ws';
 
 export const HTTP_URI = 'http://localhost:4000/graphql';
-const WS_URI = 'ws://localhost:4000/subscriptions';
+// Same path as HTTP. The upgrade handshake is routed by node:http before
+// Express is involved, so they do not collide — and GraphQL Network Inspector
+// only recognises graphql-ws traffic on a /graphql endpoint.
+const WS_URI = 'ws://localhost:4000/graphql';
 
 // Two transports behind one schema. `split` inspects the parsed document and
 // routes: subscriptions down the socket, everything else over POST.
