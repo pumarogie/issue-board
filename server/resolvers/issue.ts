@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql';
-import type { GraphQLContext } from '../index.ts';
+import type { GraphQLContext } from '../context.ts';
 
 // The failure is deterministic — always this one issue — so the exercise gives
 // the same response every run and you can diff it.

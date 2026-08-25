@@ -8,33 +8,11 @@ import { makeExecutableSchema } from '@graphql-tools/schema';
 import { ApolloServer } from '@apollo/server';
 import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHttpServer';
 import { expressMiddleware } from '@as-integrations/express5';
-import { prisma } from './db.ts';
 import { resolvers } from './resolvers/index.ts';
 import { lifecycleLoggingPlugin } from './plugins/logging.ts';
-import { createLoaders, type Loaders } from './loaders.ts';
+import { makeContext, type GraphQLContext } from './context.ts';
 
 const typeDefs = readFileSync(new URL('./schema.graphql', import.meta.url), 'utf8');
-
-export type GraphQLContext = {
-  prisma: typeof prisma;
-  /**
-   * Stand-in for authentication. Real apps read a token off the request here
-   * and resolve it to a user — the point is that WHO is asking is per-request
-   * state that belongs in context, never in a module-level variable.
-   */
-  currentUserId: string;
-  /** Rebuilt for every request. See the note in loaders.ts. */
-  loaders: Loaders;
-};
-
-// Both transports build context the same way. Note what "per request" means on
-// a WebSocket: once per SUBSCRIPTION, not once per pushed message. A loader
-// created here lives as long as the subscription does, so a long-lived
-// subscription would serve increasingly stale cached rows — which is why the
-// issueMoved resolver re-reads from prisma directly instead of via a loader.
-function makeContext(): GraphQLContext {
-  return { prisma, currentUserId: 'user_ada', loaders: createLoaders(prisma) };
-}
 
 // startStandaloneServer took typeDefs + resolvers and built this internally.
 // graphql-ws needs the schema object itself, so we build it up front and hand

@@ -1,4 +1,4 @@
-import type { GraphQLContext } from '../index.ts';
+import type { GraphQLContext } from '../context.ts';
 
 export const Column = {
   // Still runs once per column — GraphQL execution does not change. What

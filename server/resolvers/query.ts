@@ -1,4 +1,4 @@
-import type { GraphQLContext } from '../index.ts';
+import type { GraphQLContext } from '../context.ts';
 
 // PHASE 3 SHAPE: the root resolver fetches columns and nothing else. Every
 // relation below it is now somebody else's job — see column.ts, issue.ts,

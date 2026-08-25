@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql';
-import type { GraphQLContext } from '../index.ts';
+import type { GraphQLContext } from '../context.ts';
 import { publish } from '../pubsub.ts';
 
 export const Mutation = {

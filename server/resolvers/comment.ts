@@ -1,4 +1,4 @@
-import type { GraphQLContext } from '../index.ts';
+import type { GraphQLContext } from '../context.ts';
 
 export const Comment = {
   createdAt: (parent: { createdAt: Date }) => parent.createdAt.toISOString(),

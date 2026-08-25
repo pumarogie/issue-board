@@ -1,4 +1,4 @@
-import type { GraphQLContext } from '../index.ts';
+import type { GraphQLContext } from '../context.ts';
 import { subscribe } from '../pubsub.ts';
 
 export const Subscription = {
