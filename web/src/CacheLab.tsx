@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ApolloClient, HttpLink, InMemoryCache, gql } from '@apollo/client';
 import { useApolloClient } from '@apollo/client/react';
+import { HTTP_URI } from './apolloClient.ts';
 
 const ONE_ISSUE = gql`
   query OneIssue($id: ID!) {
@@ -78,7 +79,7 @@ export function CacheLab() {
     // Its own cache, so wrecking it cannot wreck the live board. Same server,
     // same link, isolated store.
     const sandbox = new ApolloClient({
-      link: new HttpLink({ uri: 'http://localhost:4000/' }),
+      link: new HttpLink({ uri: HTTP_URI }),
       cache: new InMemoryCache(),
     });
 

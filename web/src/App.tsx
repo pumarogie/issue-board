@@ -3,9 +3,11 @@ import { BOARD_QUERY, type BoardData } from './graphql/board.ts';
 import { BoardColumn } from './BoardColumn.tsx';
 import { CacheLab } from './CacheLab.tsx';
 import { ErrorLab } from './ErrorLab.tsx';
+import { useIssueMovedSync } from './useIssueMovedSync.ts';
 
 export function App() {
   const { data, loading, error } = useQuery<BoardData>(BOARD_QUERY);
+  useIssueMovedSync();
 
   if (loading) return <p className="state">Loading board…</p>;
   // Apollo Client 4 deleted the ApolloError class — `error` is a single unified
@@ -17,7 +19,7 @@ export function App() {
       <header className="topbar">
         <h1>Issue Board</h1>
         <p className="muted">
-          Drag a card between columns. One POST goes out; the card moves before it lands.
+          Drag a card between columns. Open a second tab — it moves there too, over a WebSocket.
         </p>
       </header>
       <div className="board">

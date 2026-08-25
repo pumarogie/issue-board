@@ -1,12 +1,40 @@
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
+import { ApolloClient, HttpLink, InMemoryCache, split } from '@apollo/client';
+import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
+import { getMainDefinition } from '@apollo/client/utilities';
+import { createClient } from 'graphql-ws';
+
+export const HTTP_URI = 'http://localhost:4000/graphql';
+const WS_URI = 'ws://localhost:4000/subscriptions';
+
+// Two transports behind one schema. `split` inspects the parsed document and
+// routes: subscriptions down the socket, everything else over POST.
+//
+// This is the whole reason phase 5 had to move the server off
+// startStandaloneServer — a subscription is not a slow query, it is a different
+// connection with a different lifetime.
+const httpLink = new HttpLink({ uri: HTTP_URI });
+
+const wsLink = new GraphQLWsLink(
+  createClient({
+    url: WS_URI,
+    // Reconnection is the client's problem, not the protocol's. graphql-ws
+    // retries with backoff by default; a dropped socket silently loses every
+    // event that happened while it was down, and nothing replays them.
+    retryAttempts: 5,
+  }),
+);
 
 export const client = new ApolloClient({
-  // Apollo Client 4 removed the `uri` shorthand — the link chain is explicit now.
-  // Everything the client sends goes through this one URL, which is why the
-  // Network tab cannot tell your operations apart without opening the payload.
-  link: new HttpLink({ uri: 'http://localhost:4000/' }),
+  link: split(
+    ({ query }) => {
+      const definition = getMainDefinition(query);
+      return definition.kind === 'OperationDefinition' && definition.operation === 'subscription';
+    },
+    wsLink,
+    httpLink,
+  ),
 
-  // Not a response cache. A normalized store keyed by __typename:id — phase 4.
+  // Not a response cache. A normalized entity store keyed by __typename:id.
   cache: new InMemoryCache(),
 
   // v4 renamed this from `connectToDevTools`. It is already on when
