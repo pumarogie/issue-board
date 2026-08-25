@@ -31,7 +31,20 @@ const httpServer = createServer(app);
 // It is also a hard requirement for tooling: GraphQL Network Inspector only
 // picks up graphql-ws traffic on an endpoint ending in /graphql.
 const wsServer = new WebSocketServer({ server: httpServer, path: '/graphql' });
-const wsCleanup = useServer({ schema, context: makeContext }, wsServer);
+const wsCleanup = useServer(
+  {
+    schema,
+    // Note the explicit arrow. graphql-ws calls this as (ctx, msg, args), so
+    // passing `makeContext` bare would feed its Context object into the
+    // authorization parameter.
+    //
+    // A socket has no per-message headers — it authenticates ONCE, at connect,
+    // via connectionParams. That is why an HTTP auth link cannot authenticate
+    // a subscription however correctly it is written.
+    context: (ctx) => makeContext(ctx.connectionParams?.authorization as string | undefined),
+  },
+  wsServer,
+);
 
 // ── HTTP transport: queries and mutations ───────────────────────────────────
 const server = new ApolloServer<GraphQLContext>({
@@ -62,7 +75,7 @@ app.use(
   '/graphql',
   cors(),
   express.json(),
-  expressMiddleware(server, { context: async () => makeContext() }),
+  expressMiddleware(server, { context: async ({ req }) => makeContext(req.headers.authorization) }),
 );
 
 httpServer.listen(4000, () => {

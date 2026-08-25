@@ -16,9 +16,21 @@ export type GraphQLContext = {
    * state that belongs in context, never in a module-level variable.
    */
   currentUserId: string;
+  /**
+   * The raw bearer token, if the request carried one. Only Query.me reads it —
+   * mutations still use currentUserId, so this server's own web app keeps
+   * working without sending a header.
+   */
+  token?: string;
   /** Rebuilt for every request. See the note in loaders.ts. */
   loaders: Loaders;
 };
+
+/** "Bearer user_grace" -> "user_grace". Anything else -> undefined. */
+function parseBearer(header?: string): string | undefined {
+  const match = header?.match(/^Bearer\s+(.+)$/i);
+  return match?.[1]?.trim() || undefined;
+}
 
 // Both transports build context the same way. Note what "per request" means on
 // a WebSocket: once per SUBSCRIPTION, not once per pushed message. A loader
@@ -29,6 +41,11 @@ export type GraphQLContext = {
 // createLoaders() must stay INSIDE this function. Hoisting it to module scope
 // compiles, typechecks, passes the tests and boots — and then serves one user's
 // cached rows to the next.
-export function makeContext(): GraphQLContext {
-  return { prisma, currentUserId: 'user_ada', loaders: createLoaders(prisma) };
+export function makeContext(authorizationHeader?: string): GraphQLContext {
+  return {
+    prisma,
+    currentUserId: 'user_ada',
+    token: parseBearer(authorizationHeader),
+    loaders: createLoaders(prisma),
+  };
 }

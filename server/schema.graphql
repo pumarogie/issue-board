@@ -8,6 +8,47 @@ type Query {
   issue(id: ID!): Issue
 }
 
+# Added for the Apollo Client v3 tour (../apollo-client-v3-tour), which needs a
+# paginated field and something authenticated to talk to. Additive on purpose:
+# `board` and `issue` are untouched, so this server's own web app and its
+# SQL-count exercise still behave exactly as before.
+#
+# A `#` comment rather than a """description""": type EXTENSIONS cannot carry
+# descriptions, only definitions can. The parser says so bluntly —
+# "Unexpected description, only GraphQL definitions support descriptions."
+extend type Query {
+  """
+  Forward-only Relay connection, shaped for Apollo's relayStylePagination().
+  `last`/`before` are absent deliberately: this server does not implement
+  backward pagination, and relayStylePagination() will happily merge pages it
+  was never given.
+  """
+  issues(columnId: ID, first: Int! = 5, after: String): IssueConnection!
+
+  "Resolved from the Authorization header. Errors when it is missing or unknown."
+  me: User!
+}
+
+type IssueConnection {
+  edges: [IssueEdge!]!
+  pageInfo: PageInfo!
+  "An 'extra' field beside edges/pageInfo. relayStylePagination() preserves these across merges — worth watching in the cache."
+  totalCount: Int!
+}
+
+type IssueEdge {
+  "Opaque by contract, not by encoding. It happens to be the id; do not rely on that."
+  cursor: String!
+  node: Issue!
+}
+
+type PageInfo {
+  startCursor: String
+  endCursor: String
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+}
+
 type Mutation {
   "Appends to the end of the target column. Throws BAD_USER_INPUT on a blank title."
   createIssue(columnId: ID!, title: String!): Issue!
