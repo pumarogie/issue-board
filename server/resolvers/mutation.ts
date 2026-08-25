@@ -1,6 +1,5 @@
 import { GraphQLError } from 'graphql';
 import type { GraphQLContext } from '../index.ts';
-import { ISSUE_TREE } from './include.ts';
 
 export const Mutation = {
   async createIssue(
@@ -33,9 +32,9 @@ export const Mutation = {
         authorId: currentUserId,
         position: (last?.position ?? -1) + 1,
       },
-      // Without this the mutation returns a bare row and any client selecting
-      // `author` or `comments` gets "Cannot return null for non-nullable field".
-      include: ISSUE_TREE,
+      // No include needed any more. Field resolvers fill author and comments
+      // in whether the row came from a query or a mutation — which is the
+      // second thing this refactor bought, after the over-fetching fix.
     });
   },
 
@@ -63,7 +62,6 @@ export const Mutation = {
       return tx.issue.update({
         where: { id: args.id },
         data: { columnId: args.toColumnId, position: args.toPosition },
-        include: ISSUE_TREE,
       });
     });
     // ponytail: leaves position gaps in the source column. Harmless because

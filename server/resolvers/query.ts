@@ -1,27 +1,20 @@
-import { prisma } from '../db.ts';
-import { ISSUE_TREE } from './include.ts';
+import type { GraphQLContext } from '../index.ts';
 
-// PHASE 1 SHAPE: the root resolver fetches the entire tree in one nested
-// `include`. Five SQL round trips for the whole board, and deliberately
-// brittle in two ways:
+// PHASE 3 SHAPE: the root resolver fetches columns and nothing else. Every
+// relation below it is now somebody else's job — see column.ts, issue.ts,
+// comment.ts.
 //
-//   1. It over-fetches. A client asking only for column names still pays for
-//      every issue, comment, and author.
-//   2. The root resolver has to know the shape of the whole graph. Add a field
-//      three levels down and you edit this function — and every other entry
-//      point that returns an Issue (see include.ts).
+// This is the structure GraphQL wants you to write, and it is genuinely better
+// on every axis except one:
 //
-// Phase 3 deletes these includes and moves each relation to its own field
-// resolver. That fixes both problems and introduces a much worse one.
+//   + no over-fetching. `board { name }` costs exactly one query now
+//   + the root no longer knows how deep the graph goes; include.ts is gone
+//   + every resolver is small enough to hold in your head
+//   - it is catastrophically slower, and nothing in the browser will tell you
 export const Query = {
-  board: () =>
-    prisma.column.findMany({
-      orderBy: { position: 'asc' },
-      include: {
-        issues: { orderBy: { position: 'asc' }, include: ISSUE_TREE },
-      },
-    }),
+  board: (_parent: unknown, _args: unknown, { prisma }: GraphQLContext) =>
+    prisma.column.findMany({ orderBy: { position: 'asc' } }),
 
-  issue: (_parent: unknown, args: { id: string }) =>
-    prisma.issue.findUnique({ where: { id: args.id }, include: ISSUE_TREE }),
+  issue: (_parent: unknown, args: { id: string }, { prisma }: GraphQLContext) =>
+    prisma.issue.findUnique({ where: { id: args.id } }),
 };
