@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation } from '@apollo/client/react';
-import type { Column, Issue } from './graphql/board.ts';
-import { MOVE_ISSUE, type MoveIssueData } from './graphql/mutations.ts';
-import { applyIssueMove } from './applyIssueMove.ts';
+import type { Column, Issue } from '../graphql/board.ts';
+import { MOVE_ISSUE, type MoveIssueData } from '../graphql/mutations.ts';
+import { applyIssueMove } from '../applyIssueMove.ts';
 import { NewIssueForm } from './NewIssueForm.tsx';
 
 // Native drag and drop. No library — the platform has had this since 2010 and

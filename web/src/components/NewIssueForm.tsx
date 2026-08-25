@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@apollo/client/react';
-import { BOARD_QUERY } from './graphql/board.ts';
-import { CREATE_ISSUE, type CreateIssueData } from './graphql/mutations.ts';
+import { BOARD_QUERY } from '../graphql/board.ts';
+import { CREATE_ISSUE, type CreateIssueData } from '../graphql/mutations.ts';
 
 export function NewIssueForm({ columnId }: { columnId: string }) {
   const [title, setTitle] = useState('');

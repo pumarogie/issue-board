@@ -1,6 +1,6 @@
 import { useQuery } from '@apollo/client/react';
 import { BOARD_QUERY, type BoardData } from './graphql/board.ts';
-import { BoardColumn } from './BoardColumn.tsx';
+import { BoardColumn } from './components/BoardColumn.tsx';
 // Teaching panels, not app features — grouped under labs/ so the difference is
 // visible in the file tree rather than only in the reader's head.
 import { CacheLab } from './labs/CacheLab.tsx';
