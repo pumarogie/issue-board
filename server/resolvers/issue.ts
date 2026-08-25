@@ -23,20 +23,18 @@ export const Issue = {
   riskScore: scoreOrThrow,
   riskScoreStrict: scoreOrThrow,
 
-  // ── The N+1 ────────────────────────────────────────────────────────────────
-  // Runs once per issue. Twelve issues, twelve queries, and Prisma will NOT
-  // save you here: its internal dataloader batches findUnique and explicitly
-  // does not batch findMany.
-  comments: (parent: { id: string }, _args: unknown, { prisma }: GraphQLContext) =>
-    prisma.comment.findMany({
-      where: { issueId: parent.id },
-      orderBy: { createdAt: 'asc' },
-    }),
+  // ── Was the N+1 ────────────────────────────────────────────────────────────
+  // Still one resolver call per issue — execution is unchanged. The loader
+  // collects the twelve ids inside one tick and issues a single
+  // WHERE issue_id IN (...). Compare against git: the previous commit ran
+  // prisma.comment.findMany per parent, which Prisma does not batch.
+  comments: (parent: { id: string }, _args: unknown, { loaders }: GraphQLContext) =>
+    loaders.commentsByIssue.load(parent.id),
 
-  // Also runs once per issue — but this one is findUnique, so Prisma quietly
-  // collapses all twelve calls into a single `WHERE id IN (...)`. Same shape of
-  // code, wildly different cost. Watch the log: this is the asymmetry that
-  // makes "the ORM handles it" an unsafe thing to believe.
-  author: (parent: { authorId: string }, _args: unknown, { prisma }: GraphQLContext) =>
-    prisma.user.findUnique({ where: { id: parent.authorId } }),
+  // Prisma's own batcher had already folded these into a handful of queries.
+  // Going through the loader folds them into one, shared with Comment.author —
+  // "the ORM batches for you" and "you control the batching" are different
+  // guarantees, and only the second one composes across resolvers.
+  author: (parent: { authorId: string }, _args: unknown, { loaders }: GraphQLContext) =>
+    loaders.userById.load(parent.authorId),
 };

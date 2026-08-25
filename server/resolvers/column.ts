@@ -1,10 +1,8 @@
 import type { GraphQLContext } from '../index.ts';
 
 export const Column = {
-  // Runs once per column. Three columns, three queries.
-  issues: (parent: { id: string }, _args: unknown, { prisma }: GraphQLContext) =>
-    prisma.issue.findMany({
-      where: { columnId: parent.id },
-      orderBy: { position: 'asc' },
-    }),
+  // Still runs once per column — GraphQL execution does not change. What
+  // changed is that three calls now queue into one query instead of three.
+  issues: (parent: { id: string }, _args: unknown, { loaders }: GraphQLContext) =>
+    loaders.issuesByColumn.load(parent.id),
 };

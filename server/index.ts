@@ -4,6 +4,7 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { prisma } from './db.ts';
 import { resolvers } from './resolvers/index.ts';
 import { lifecycleLoggingPlugin } from './plugins/logging.ts';
+import { createLoaders, type Loaders } from './loaders.ts';
 
 const typeDefs = readFileSync(new URL('./schema.graphql', import.meta.url), 'utf8');
 
@@ -15,6 +16,8 @@ export type GraphQLContext = {
    * state that belongs in context, never in a module-level variable.
    */
   currentUserId: string;
+  /** Rebuilt for every request. See the note in loaders.ts. */
+  loaders: Loaders;
 };
 
 const server = new ApolloServer({
@@ -34,7 +37,13 @@ const { url } = await startStandaloneServer(server, {
   // The context factory runs ONCE PER REQUEST. That per-request boundary is not
   // a detail — phase 3 puts DataLoaders here, and putting them at module scope
   // instead would leak one user's rows into another user's response.
-  context: async (): Promise<GraphQLContext> => ({ prisma, currentUserId: 'user_ada' }),
+  context: async (): Promise<GraphQLContext> => ({
+    prisma,
+    currentUserId: 'user_ada',
+    // Fresh loaders per request. Hoisting this line to module scope would make
+    // the board faster and the app wrong.
+    loaders: createLoaders(prisma),
+  }),
 });
 
 console.log(`GraphQL ready at ${url}`);
