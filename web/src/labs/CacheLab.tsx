@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ApolloClient, HttpLink, InMemoryCache, gql } from '@apollo/client';
 import { useApolloClient } from '@apollo/client/react';
-import { HTTP_URI } from './apolloClient.ts';
+import { HTTP_URI } from '../apolloClient.ts';
 
 const ONE_ISSUE = gql`
   query OneIssue($id: ID!) {
