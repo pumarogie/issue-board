@@ -55,6 +55,27 @@ body {
   padding: 12px;
 }
 
+.column.over {
+  border-color: var(--accent);
+  background: #1a1730;
+}
+
+.card[draggable='true'] {
+  cursor: grab;
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.lab code {
+  background: #0b0f14;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+
 .column h2 {
   margin: 4px 4px 12px;
   font-size: 13px;
