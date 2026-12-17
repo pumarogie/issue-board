@@ -21,7 +21,7 @@ extend type Query {
   Forward-only Relay connection, shaped for Apollo's relayStylePagination().
   `last`/`before` are absent deliberately: this server does not implement
   backward pagination, and relayStylePagination() will happily merge pages it
-  was never given.
+  was never given. The first argument accepts 0 through 100 inclusive.
   """
   issues(columnId: ID, first: Int! = 5, after: String): IssueConnection!
 

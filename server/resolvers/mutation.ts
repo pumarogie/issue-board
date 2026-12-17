@@ -44,6 +44,11 @@ export const Mutation = {
     args: { id: string; toColumnId: string; toPosition: number },
     { prisma }: GraphQLContext,
   ) {
+    if (args.toPosition < 0) {
+      throw new GraphQLError('Position must be non-negative', {
+        extensions: { code: 'BAD_USER_INPUT' },
+      });
+    }
     // One transaction: open a gap at the destination, then drop the issue in.
     // Without the transaction a concurrent move could land two issues on the
     // same position.

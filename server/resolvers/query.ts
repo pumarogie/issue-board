@@ -40,6 +40,11 @@ export const Query = {
     args: { columnId?: string | null; first: number; after?: string | null },
     { prisma }: GraphQLContext,
   ) {
+    if (args.first < 0 || args.first > 100) {
+      throw new GraphQLError('first must be between 0 and 100', {
+        extensions: { code: 'BAD_USER_INPUT' },
+      });
+    }
     const where = args.columnId ? { columnId: args.columnId } : {};
 
     const rows = await prisma.issue.findMany({
@@ -85,7 +90,7 @@ export const Query = {
 
     const user = await prisma.user.findUnique({ where: { id: token } });
     if (!user) {
-      throw new GraphQLError(`Unknown token: ${token}`, {
+      throw new GraphQLError(`Unknown token`, {
         extensions: { code: 'UNAUTHENTICATED' },
       });
     }
