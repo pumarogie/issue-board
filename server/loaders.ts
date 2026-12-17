@@ -23,7 +23,7 @@ export function createLoaders(prisma: typeof PrismaClientType) {
     issuesByColumn: new DataLoader<string, IssueModel[]>(async (columnIds) => {
       const rows = await prisma.issue.findMany({
         where: { columnId: { in: [...columnIds] } },
-        orderBy: { position: 'asc' },
+        orderBy: [{ position: 'asc' }, { id: 'asc' }],
       });
       return groupBy(rows, (row) => row.columnId, columnIds);
     }),

@@ -17,6 +17,6 @@
     // instead of letting it explode at runtime.
     "erasableSyntaxOnly": true
   },
-  "include": ["server/**/*", "web/**/*", "prisma/**/*", "*.ts"],
+  "include": ["tests/**/*", "server/**/*", "web/**/*", "prisma/**/*", "*.ts"],
   "exclude": ["node_modules", "prisma/generated"]
 }
